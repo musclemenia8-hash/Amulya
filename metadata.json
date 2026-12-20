@@ -1,0 +1,6 @@
+{
+  "name": "Amulya Clothing",
+  "description": "Luxury Indian ethnic fashion destination featuring premium Kurtis, Anarkali suits, and lehenga collections with All India delivery and prepaid checkout.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
