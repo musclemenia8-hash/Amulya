@@ -7,10 +7,12 @@ export interface Product {
   name: string;
   slug: string;
   category: string;
+  categories?: string[];
   description: string;
   fabric: string;
   price: number;
   discountedPrice?: number;
+  discountPercent?: number;
   sizes: string[];
   colors: string[];
   images: string[];
@@ -24,6 +26,7 @@ export interface Product {
   bestSeller: boolean;
   trending: boolean;
   tags: string[];
+  aiGenerated?: boolean;
   createdAt?: unknown;
   updatedAt?: unknown;
 }

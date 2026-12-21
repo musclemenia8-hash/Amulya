@@ -304,7 +304,12 @@ function AmulyaApp() {
     } else if (selectedCategory === 'Trending Collection') {
       list = list.filter((p) => p.trending);
     } else if (selectedCategory !== 'All') {
-      list = list.filter((p) => p.category.toLowerCase() === selectedCategory.toLowerCase());
+      const targetCat = selectedCategory.toLowerCase();
+      list = list.filter(
+        (p) =>
+          p.category.toLowerCase() === targetCat ||
+          (Array.isArray(p.categories) && p.categories.some((c) => c.toLowerCase() === targetCat))
+      );
     }
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
@@ -312,6 +317,8 @@ function AmulyaApp() {
         (p) =>
           p.name.toLowerCase().includes(q) ||
           p.category.toLowerCase().includes(q) ||
+          (Array.isArray(p.categories) && p.categories.some((c) => c.toLowerCase().includes(q))) ||
+          p.description.toLowerCase().includes(q) ||
           p.fabric.toLowerCase().includes(q) ||
           p.productCode.toLowerCase().includes(q) ||
           p.tags.some((t) => t.toLowerCase().includes(q))
@@ -698,7 +705,7 @@ function AmulyaApp() {
                     {activePromo?.title || 'EXCLUSIVE STYLE. SPECIAL PRIVILEGES.'}
                   </h2>
                   <p className="text-[15.5px] text-[#F5EBDD]/92 max-w-lg leading-relaxed">
-                    Festive pricing now active across our entire curated ethnic collection — MRP ₹2,549–₹2,599 now offered at ₹1,549–₹1,599.
+                    Festive pricing now active across our entire curated ethnic collection — MRP ₹2,500–₹2,700 now offered at ₹1,500–₹1,600.
                   </p>
                   <div className="pt-2">
                     <button
@@ -735,7 +742,7 @@ function AmulyaApp() {
                     View All <ArrowRight size={16} />
                   </button>
                 </div>
-                <div className="grid grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-6">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-6">
                   {trendingProducts.map((p) => (
                     <ProductCard
                       key={p.id}

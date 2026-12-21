@@ -59,20 +59,22 @@ service cloud.firestore {
           'availability', 'status', 'featured', 'newArrival', 'bestSeller', 'trending', 'tags'
         ])
         && data.keys().hasOnly([
-          'id', 'productCode', 'name', 'slug', 'category', 'description', 'fabric',
-          'price', 'discountedPrice', 'sizes', 'colors', 'images', 'thumbnailUrl',
+          'id', 'productCode', 'name', 'slug', 'category', 'categories', 'description', 'fabric',
+          'price', 'discountedPrice', 'discountPercent', 'sizes', 'colors', 'images', 'thumbnailUrl',
           'videoUrl', 'stockQuantity', 'availability', 'status', 'featured',
-          'newArrival', 'bestSeller', 'trending', 'tags', 'createdAt', 'updatedAt'
+          'newArrival', 'bestSeller', 'trending', 'tags', 'aiGenerated', 'createdAt', 'updatedAt'
         ])
         && isValidId(data.id)
         && isBoundedNonEmptyString(data.productCode, 1, 64)
         && isBoundedNonEmptyString(data.name, 1, 160)
         && isBoundedNonEmptyString(data.slug, 1, 160)
         && isBoundedNonEmptyString(data.category, 1, 80)
+        && (!('categories' in data) || isValidStringList(data.categories, 10))
         && isShortString(data.description, 2000)
         && isShortString(data.fabric, 200)
         && data.price is number && data.price >= 0 && data.price <= 1000000
         && (!('discountedPrice' in data) || (data.discountedPrice is number && data.discountedPrice >= 0 && data.discountedPrice <= data.price))
+        && (!('discountPercent' in data) || (data.discountPercent is number && data.discountPercent >= 0 && data.discountPercent <= 99))
         && isValidStringList(data.sizes, 12)
         && isValidStringList(data.colors, 12)
         && isValidStringList(data.images, 20)
@@ -85,6 +87,7 @@ service cloud.firestore {
         && data.newArrival is bool
         && data.bestSeller is bool
         && data.trending is bool
+        && (!('aiGenerated' in data) || data.aiGenerated is bool)
         && isValidStringList(data.tags, 15);
     }
 

@@ -1,4 +1,5 @@
 import { Category, DiscountCode, MediaAsset, Product, SiteSettings, SpinReward } from '../types';
+import { BULK_UPLOADED_PRODUCTS } from './bulkCatalog';
 
 export const BRAND_LOGO_URL = '/assets/aistudio/amulya_logo_hd.png';
 
@@ -505,6 +506,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     trending: true,
     tags: ['rani-pink', 'teal', 'anarkali', 'kurti', 'daytime-festive'],
   },
+  ...BULK_UPLOADED_PRODUCTS,
 ];
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {

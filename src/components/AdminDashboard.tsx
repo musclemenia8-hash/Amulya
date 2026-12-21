@@ -71,10 +71,12 @@ import {
   SiteSettings,
   UserProfile,
 } from '../types';
+import { AiSmartUpload } from './AiSmartUpload';
 import { SafeImage } from './SafeImage';
 
 type AdminSection =
   | 'overview'
+  | 'ai-upload'
   | 'products'
   | 'categories'
   | 'product-images'
@@ -92,6 +94,7 @@ type AdminSection =
 
 const NAV_ITEMS: { id: AdminSection; label: string; icon: React.ComponentType<{ size?: number }> }[] = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { id: 'ai-upload', label: 'AI Smart Upload', icon: Sparkles },
   { id: 'products', label: 'Products', icon: Package },
   { id: 'categories', label: 'Categories', icon: Layers },
   { id: 'product-images', label: 'Product Images', icon: Images },
@@ -410,6 +413,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
         {/* Main Panel Content */}
         <main className="lg:col-span-9 min-w-0 space-y-6">
+          {/* AI SMART UPLOAD */}
+          {section === 'ai-upload' && (
+            <AiSmartUpload
+              existingProducts={products}
+              existingCategories={categories}
+              onPublished={async (summary) => {
+                flash(summary);
+                await loadAll();
+                onDataChanged();
+              }}
+            />
+          )}
+
           {/* 1. OVERVIEW */}
           {section === 'overview' && (
             <div className="space-y-6">

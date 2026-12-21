@@ -306,7 +306,7 @@ export const ProductDetailView: React.FC<ProductDetailViewProps> = ({
             <p className="text-[14px] font-medium text-[#6A5248]">{availabilityLabel}</p>
           </div>
 
-          <p className="text-[16px] leading-relaxed text-[#49352F] border-t hairline-rose pt-5">
+          <p className="text-[16px] leading-relaxed text-[#49352F] border-t hairline-rose pt-5 whitespace-pre-line">
             {product.description}
           </p>
 

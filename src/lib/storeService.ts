@@ -178,10 +178,11 @@ export async function fetchProducts(includeAll = false): Promise<Product[]> {
     const docs = snap.docs.map((d) => d.data() as Product);
     if (!includeAll && docs.length > 0) {
       const initialById = new Map(INITIAL_PRODUCTS.map((p) => [p.id, p]));
-      return docs.map((prod) => {
+      const presentIds = new Set(docs.map((p) => p.id));
+      const merged = docs.map((prod) => {
         const def = initialById.get(prod.id);
         const videoUrl = prod.videoUrl || def?.videoUrl;
-        // Apply updated ₹2,500–₹2,600 MRP / ₹1,500–₹1,600 selling price only if record still holds old un-discounted seed price
+        // Preserve existing product prices untouched; only fill videoUrl or migrate legacy un-discounted seed prices
         if (def && prod.price > 2600 && !prod.discountedPrice) {
           return {
             ...prod,
@@ -192,6 +193,13 @@ export async function fetchProducts(includeAll = false): Promise<Product[]> {
         }
         return videoUrl ? { ...prod, videoUrl } : prod;
       });
+      // Append newly bundled catalog additions not yet persisted to Firestore (e.g., AML-012..AML-042)
+      for (const defProd of INITIAL_PRODUCTS) {
+        if (!presentIds.has(defProd.id)) {
+          merged.push(defProd);
+        }
+      }
+      return merged;
     }
     return docs;
   } catch (err) {
@@ -229,11 +237,23 @@ export async function saveProduct(product: Product, isNew: boolean): Promise<voi
     updatedAt: serverTimestamp(),
   };
 
+  if (product.categories && product.categories.length > 0) {
+    payload.categories = Array.from(new Set([product.category.trim(), ...product.categories.map((c) => c.trim())]))
+      .filter(Boolean)
+      .slice(0, 10);
+  }
   if (product.discountedPrice !== undefined && product.discountedPrice > 0 && product.discountedPrice < (payload.price as number)) {
     payload.discountedPrice = Number(product.discountedPrice);
+    payload.discountPercent = Math.min(
+      99,
+      Math.max(0, Math.round((((payload.price as number) - Number(product.discountedPrice)) / (payload.price as number)) * 100))
+    );
   }
   if (product.videoUrl && product.videoUrl.trim()) {
     payload.videoUrl = product.videoUrl.trim().slice(0, 600);
+  }
+  if (product.aiGenerated !== undefined) {
+    payload.aiGenerated = Boolean(product.aiGenerated);
   }
   if (isNew) {
     payload.createdAt = serverTimestamp();
@@ -250,6 +270,54 @@ export async function saveProduct(product: Product, isNew: boolean): Promise<voi
   }
 }
 
+export async function publishAiCatalogBatch(params: {
+  newCategories: Category[];
+  existingCategories: Category[];
+  productsToCreate: Product[];
+  productsToUpdate: Product[];
+  mediaRecords: MediaAsset[];
+}): Promise<{ categoriesCreated: number; productsCreated: number; productsUpdated: number; mediaSaved: number }> {
+  const existingCatKeys = new Set(
+    params.existingCategories.flatMap((c) => [c.name.toLowerCase().trim(), slugify(c.slug || c.name)])
+  );
+  let categoriesCreated = 0;
+
+  for (const cat of params.newCategories) {
+    const keyName = cat.name.toLowerCase().trim();
+    const keySlug = slugify(cat.slug || cat.name);
+    if (!keyName || existingCatKeys.has(keyName) || existingCatKeys.has(keySlug)) continue;
+    await saveCategory({
+      ...cat,
+      id: sanitizeId(keySlug || `cat-${Date.now()}`),
+      slug: keySlug,
+      active: true,
+    });
+    existingCatKeys.add(keyName);
+    existingCatKeys.add(keySlug);
+    categoriesCreated++;
+  }
+
+  let productsCreated = 0;
+  for (const prod of params.productsToCreate) {
+    await saveProduct({ ...prod, aiGenerated: true }, true);
+    productsCreated++;
+  }
+
+  let productsUpdated = 0;
+  for (const prod of params.productsToUpdate) {
+    await saveProduct(prod, false);
+    productsUpdated++;
+  }
+
+  let mediaSaved = 0;
+  for (const m of params.mediaRecords) {
+    await saveMediaAsset(m, true);
+    mediaSaved++;
+  }
+
+  return { categoriesCreated, productsCreated, productsUpdated, mediaSaved };
+}
+
 export async function deleteProductDoc(id: string): Promise<void> {
   try {
     await deleteDoc(doc(db, 'products', id));
@@ -260,7 +328,7 @@ export async function deleteProductDoc(id: string): Promise<void> {
 
 export async function fetchMediaLibrary(): Promise<MediaAsset[]> {
   try {
-    const snap = await getDocs(query(collection(db, 'media'), limit(150)));
+    const snap = await getDocs(query(collection(db, 'media'), limit(500)));
     return snap.docs
       .map((d) => d.data() as MediaAsset)
       .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
